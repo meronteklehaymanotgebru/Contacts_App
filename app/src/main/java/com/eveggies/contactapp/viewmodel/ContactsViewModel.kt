@@ -7,19 +7,35 @@ import com.eveggies.contactapp.model.Contact
 import com.eveggies.contactapp.repository.ContactsRepository
 import kotlinx.coroutines.launch
 
-class ContactsViewModel: ViewModel() {
-    val contactsRepository = ContactsRepository()
-    val contactsLiveData = MutableLiveData<List<Contact>>()
+class ContactsViewModel : ViewModel() {
+    val contacts = MutableLiveData<List<Contact>>()
+    val repo = ContactsRepository()
+    val contactLiveData = MutableLiveData<Contact?>()
 
-    fun saveContact(contact: Contact){
-        viewModelScope.launch {
-            contactsRepository.saveContact(contact)
+    fun getContacts() {
+        repo.getContacts().observeForever { contactList ->
+            contacts.value = contactList
         }
     }
 
-    fun getAllContacts(){
-        contactsRepository.getAllContacts().observeForever{
-            contactsLiveData.value= it
+    fun saveContact(contact: Contact) {
+        viewModelScope.launch {
+            repo.saveContact(contact)
+        }
+    }
+
+
+    fun getContactById(contactId: Int) {
+        repo.getContactById(contactId).observeForever { contact ->
+            contactLiveData.value = contact
+        }
+    }
+
+    fun updateContactPhoto(contactId: Int, photoUri: String) {
+        viewModelScope.launch {
+            repo.updateContactPhoto(contactId, photoUri)
+            // Optionally: refresh the LiveData to reflect changes immediately
+            getContactById(contactId)
         }
     }
 

@@ -3,30 +3,48 @@ package com.eveggies.contactapp.screens
 import AddContactScreen
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.eveggies.contactapp.viewmodel.ContactsViewModel
 
-sealed class Screens(val route: String) {
-    object Contacts : Screens("contacts")
-    object AddContact : Screens("addContact")
+sealed class Screen(val route: String) {
+    object Contacts : Screen("contacts")
+    object AddContact : Screen("addContact")
+    object ContactDetails : Screen("contactDetails/{contactId}") {
+        fun createRoute(contactId: Int) = "contactDetails/$contactId"
+    }
 }
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
-    NavHost(
-        navController = navController,
-        startDestination = Screens.Contacts.route
-    ) {
-        composable(Screens.Contacts.route) {
-            ContactsScreen(onClickAddContact = {
-                navController.navigate(Screens.AddContact.route)
-            })
+
+    NavHost(navController = navController, startDestination = Screen.Contacts.route) {
+        composable(Screen.Contacts.route) {
+            ContactsScreen(
+                onClickAdd = { navController.navigate(Screen.AddContact.route) },
+                onClickContact = { contactId ->
+                    navController.navigate(Screen.ContactDetails.createRoute(contactId))
+                }
+            )
         }
-        composable(Screens.AddContact.route) {
-            AddContactScreen(onClickBack = {navController.popBackStack()})
+
+        composable(Screen.AddContact.route) {
+            AddContactScreen(onClickBack = { navController.popBackStack() })
+        }
+
+        composable(
+            route = Screen.ContactDetails.route,
+            arguments = listOf(navArgument("contactId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val contactId = backStackEntry.arguments?.getInt("contactId") ?: 0
+            ContactDetailsScreen(
+                contactId = contactId,
+                navController = navController
+            )
         }
     }
 }

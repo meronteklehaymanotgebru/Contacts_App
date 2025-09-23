@@ -8,7 +8,7 @@ data class Contact (
     @PrimaryKey(autoGenerate = true) var contactId: Int =0,
     var name: String,
     var phoneNumber: String,
-    var email: String,
-    var imageUrl: String?
+    var email: String="",
+    var imageUrl: String?=null
 
 )

@@ -17,12 +17,18 @@ class ContactsRepository {
             database.contactsDao().insertContact(contact)
         }
     }
-    fun getAllContacts(): LiveData<List<Contact>>{
-        return database.contactsDao().getAllContacts()
+    suspend fun updateContactPhoto(contactId: Int, photoUri: String) {
+        withContext(Dispatchers.IO) {
+            database.contactsDao().updateContactPhoto(contactId, photoUri)
+        }
     }
 
-    fun getContactById(contactId:Int): LiveData<Contact>{
-        return database.contactsDao().getContactById(contactId)
-    }
+    fun getContacts(): LiveData<List<Contact>> = database.contactsDao().getAllContacts()
+
+    fun getContactById(contactId:Int): LiveData<Contact> = database.contactsDao().getContactById(contactId)
+
 }
-//get contacts and get contacts by id are not suspend because livedata by itself is asynch
+//get contacts and get contacts by  to  uid are not suspend because livedata by itself is asynch
+//context
+//context activity context have short term to update particular ui
+//gobal appliation cintext for db

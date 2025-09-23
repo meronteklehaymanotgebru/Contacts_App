@@ -23,6 +23,7 @@ abstract class ContactsDatabase : RoomDatabase() {
                     .build()
             }
             return database as ContactsDatabase
+//            we could also use database !!
         }
     }
 }
