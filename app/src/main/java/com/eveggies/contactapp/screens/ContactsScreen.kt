@@ -1,9 +1,12 @@
 package com.eveggies.contactapp.screens
 
+import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.AccountCircle
@@ -13,12 +16,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.rememberAsyncImagePainter
 import com.eveggies.contactapp.model.Contact
 import com.eveggies.contactapp.viewmodel.ContactsViewModel
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,6 +38,7 @@ fun ContactsScreen(
 ) {
     viewModel.getContacts()
     val contacts by viewModel.contacts.observeAsState(emptyList())
+    val context = LocalContext.current
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(text = "My contacts") }) },
@@ -63,13 +73,40 @@ fun ContactsScreen(
                                 .padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.AccountCircle,
-                                contentDescription = "Default Contact Icon",
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .clickable { onClickContact(contact.contactId) }
-                            )
+                            val imageUri: Uri? = contact.imageUrl?.let { path ->
+                                when {
+                                    path.startsWith("content://") || path.startsWith("http") ->
+                                        Uri.parse(path)
+                                    else -> {
+                                        val file = File(path)
+                                        if (file.exists()) FileProvider.getUriForFile(
+                                            context,
+                                            "${context.packageName}.provider",
+                                            file
+                                        ) else null
+                                    }
+                                }
+                            }
+
+                            if (imageUri != null) {
+                                Image(
+                                    painter = rememberAsyncImagePainter(imageUri),
+                                    contentDescription = "Contact Image",
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .clip(CircleShape)
+                                        .clickable { onClickContact(contact.contactId) },
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Outlined.AccountCircle,
+                                    contentDescription = "Default Contact Icon",
+                                    modifier = Modifier
+                                        .size(64.dp)
+                                        .clickable { onClickContact(contact.contactId) }
+                                )
+                            }
 
                             Spacer(Modifier.width(16.dp))
 
@@ -86,6 +123,13 @@ fun ContactsScreen(
                                     Text(
                                         text = "Email: ${contact.email}",
                                         style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                                if (!contact.imageUrl.isNullOrBlank()) {
+                                    Text(
+                                        text = "Has photo",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
